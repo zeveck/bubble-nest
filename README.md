@@ -33,6 +33,20 @@ Every adventure starts in a tank. Click or tap where you want to swim, eat the b
 - **In the pipes:** arrow keys or WASD to turn (or hold the mouse button). You keep swimming until you hit a wall. Snails, shrimp and friends block the pipes: bump one and you flinch back and lose a real chunk of bites (more in later worlds, and a bit more when you're carrying a lot). Brine shrimp save a free flare (you can hold two). Press Space (or tap **Flare**) whenever you choose: it uses a free flare, or spends a few bites. The music kicks into a flare track, the pipes blaze gold, and while you're flared you can eat them.
 - **Nests and fry:** exit signs show what's beyond and what a nest costs. Swim to the floating leaf to build a nest. Empty tanks become yours (with a feeder and a new bubble trail). Every tank's female betta lays eggs, including the friends in your home tanks; they hatch and grow as you eat bites anywhere, and then you can become the grown fry.
 - **Action:** E or Enter. **Map:** Tab. **Pause:** Esc or P. **Mute:** M.
+- **With a controller:** plug in a PS5 controller (USB or Bluetooth; Xbox, Switch Pro and others work too) and press any button. It works best in Chrome or Edge. Your browser may want one key press or click before it plays sound.
+
+  | | In a tank | In the pipes |
+  |---|---|---|
+  | **Left stick or d-pad** | Swim (a gentle push turns gently) | Turn |
+  | **Right stick** | Look around | |
+  | **R2 / L2** | Rise / dive | |
+  | **✕** | The button by your fish | Flare |
+  | **△** | To the pipes | |
+  | **□** | To the nest spot | |
+  | **Create** | Map | Map |
+  | **Options** | Pause | Pause |
+
+  In menus, ✕ picks and ○ goes back. On other controllers, use the buttons in the same places.
 - **Found a bug?** Pause and pick "Report a bug", or press Ctrl+Shift+F (you'll need a GitHub account).
 - **On a phone** (sideways): tap to swim, drag to look, the stick on the left and the arrow buttons work too, and you swipe to turn in the pipes. You can install it from your browser's menu to play full screen, even offline.
 
@@ -146,6 +160,14 @@ What changed:
 - **Menus by keyboard:** Up and Down move between menu buttons, and Enter picks one.
 
 The form is [gh-feedback](https://github.com/zeveck/gh-feedback), bundled with gamegen. It was play-tested by mouse, keyboard and touch, at desktop and phone sizes, and every maze crossing was replayed while counting reports (none opened by accident).
+
+### The sixth update
+
+> --gamepad
+
+What changed:
+
+- **Controllers:** the whole game can be played with a PS5, Xbox or other controller, from the title screen to the ending. Prompts show the buttons of the controller you're holding, and change back to keys when you press one.
 
 The design notes, reviews and asset log are in [`design/`](design/), and the maze layouts and their checker in [`tools/`](tools/).
 

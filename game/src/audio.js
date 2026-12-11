@@ -12,6 +12,7 @@ export const audio = {
 
   unlock() {
     if (!this.ctx) {
+      if (this.blocked?.()) return;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();

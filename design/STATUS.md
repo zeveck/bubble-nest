@@ -28,6 +28,8 @@
 
 9. `/gamegen --feedback on --publish --no-confirm` (run for the owner on 2026-11-13)
 
+10. `--gamepad` → "Do --gamepad everywhere"
+
 ## Settings
 
 - 3D: yes (asked for in so many words)
@@ -39,6 +41,7 @@
 - Folder: the project folder (was empty)
 - Credit: Rich Conlan (from GitHub)
 - Feedback: on
+- Gamepad: yes
 - Making-of: on
 - Available: imagegen2, nanogen, audiogen (paid plan: 128 kbps worked; no credit line), meshgen (2,497 credits), playwright-cli, Pillow (installed this run)
 
@@ -112,3 +115,10 @@
 - [x] Published 2026-11-13 (player-report label added, issues already on; deploy of 22d5b83 passed; live form opens and links to zeveck/bubble-nest)
 
 - Report a bug: updated to the fixed form (gh-feedback 2026.11.14), and the shortcut is now Ctrl+Shift+F
+
+## Change 6 (controllers, `--gamepad`)
+
+- [x] Read and named in `src/gamepad.js`; what it does in `src/padplay.js` (swimming, the pipes, the action button, every menu)
+- [x] Prompts, tips and How to play follow whatever was used last; vibration, with a setting
+- [x] Play-test with a pretend controller; keyboard, mouse and touch unchanged (compared with the last version)
+- [x] Published 2026-12-11

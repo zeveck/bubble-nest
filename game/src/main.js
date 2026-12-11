@@ -9,6 +9,8 @@ import { input, isTouch, reportOpen } from './input.js';
 import { audio } from './audio.js';
 import { progress, WORLD_BY_ID } from './progress.js';
 import { UI } from './ui.js';
+import { pad, btn } from './gamepad.js';
+import { makePadplay } from './padplay.js';
 import { TankMode } from './modes/tank.js';
 import { PipeMode } from './modes/pipe.js';
 import { RoomMode } from './modes/room.js';
@@ -87,7 +89,7 @@ const ctx = {
   toast(msg, icon) { ui.toast(msg, icon); },
   biteBump(n = 1) { ui.bump(n); },
   lossPop(n, x, y) { ui.lossPop(n, x, y); },
-  shake(a) { if (!progress.s.settings.reduceMotion) ctx.shakeAmt = Math.max(ctx.shakeAmt, a); },
+  shake(a) { if (a >= 0.1 && pad.active && progress.s.settings.vibrate) pad.rumble(Math.min(0.8, a * 2.5), 130); if (!progress.s.settings.reduceMotion) ctx.shakeAmt = Math.max(ctx.shakeAmt, a); },
   statusChanged() { refreshStatus(); },
   flareFx(on) { ui.flareFx(on); },
   flareStored(n) { ui.flareStored(n); },
@@ -171,7 +173,7 @@ if (fb) {
     build: window.desktop ? `desktop app (${window.desktop.platform})` : 'web',
     browser: navigator.userAgent,
     screen: `${innerWidth}x${innerHeight} @${devicePixelRatio}x`,
-    input: isTouch() ? 'touch' : 'mouse and keyboard',
+    input: pad.active ? `controller: ${flat(pad.id)}` : isTouch() ? 'touch' : 'mouse and keyboard',
     state: flat(JSON.stringify({
       screen: ui.isOpen ? (ui.screen.querySelector('h2')?.textContent || 'menu') : modeName,
       mode: modeName, at: modeName === 'title' ? progress.s.at : ctx.where(), fish: progress.s.fish, bites: progress.s.bites,
@@ -183,6 +185,9 @@ if (fb) {
 }
 // Ctrl+Shift+F (set up in index.html) pauses the game first, the usual way
 window.reportShortcut = () => pauseGame();
+
+// ---------- controller ----------
+const padplay = makePadplay({ ui, ctx, fb, mode: () => mode, modeName: () => modeName, busy: () => busy, paused: () => paused, pause: pauseGame, resume: resumeBack });
 
 function applySettings() {
   const st = progress.s.settings;
@@ -295,10 +300,19 @@ const TIPS = {
   enemy: () => isTouch() ? 'Enemy ahead! Tap Flare and eat them!' : 'Enemy ahead! Space: flare and eat them!',
   flared: () => 'You flared! Eat the enemies for bonus bites',
 };
+const PAD_TIPS = {
+  start: () => `Left stick to swim, right stick to look around. ${btn('r2')} rises, ${btn('l2')} dives.`,
+  rise: () => 'Swim up to the floating bites and eat them!',
+  tube: () => `Press ${btn('top')}, or swim up into the glowing tube`,
+  pipe: () => 'Left stick or d-pad to turn. Grab brine shrimp to save free flares.',
+  freeflare: () => `Free flare saved! Press ${btn('bottom')} when you need it.`,
+  enemy: () => `Enemy ahead! Press ${btn('bottom')} to flare and eat them!`,
+};
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function showTip(key) {
   if (progress.s.seen.tips.includes(key)) return;
   progress.s.seen.tips.push(key); progress.save();
-  ui.tip(TIPS[key]());
+  ui.tip(() => pad.active && PAD_TIPS[key] ? PAD_TIPS[key]() : esc(TIPS[key]()));
 }
 
 // ---------- menus ----------
@@ -343,6 +357,7 @@ function startGame(fresh) {
 let last = performance.now(), acc = 0;
 const STEP = 1 / 60;
 function update(dt) {
+  padplay.update(dt);
   if (titleMode) { titleMode.update(dt); return; }
   if (!mode || paused) return;
   input.tick();
@@ -425,7 +440,7 @@ window.__game = {
     screen: ui.isOpen ? (ui.screen.querySelector('h2')?.textContent || ui.screen.className) : modeName, mode: modeName, paused, busy,
     bites: progress.s.bites, eaten: progress.s.eaten, fish: progress.s.fish, at: progress.s.at, collected: progress.s.collected.length,
     won: progress.s.won, docks: progress.s.docks, worlds: progress.s.worlds, tanks: progress.s.tanks,
-    action: ui.action?.id || null, detail: mode?.debug?.() || null,
+    action: ui.action?.id || null, input: pad.active ? 'gamepad' : isTouch() ? 'touch' : 'keyboard', gamepad: pad.id || null, detail: mode?.debug?.() || null,
   }),
   step(s) { frozen = true; const n = Math.round(s * 60); for (let i = 0; i < n; i++) update(STEP); render(); return this.state(); },
   resume() { frozen = false; },

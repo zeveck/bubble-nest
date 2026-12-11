@@ -6,6 +6,7 @@ import { FISH, FISH_BY_ID, LADIES, FRIENDS } from './data/fish.js';
 import { progress, Z, TRAIL_NAMES, WORLD_BY_ID } from './progress.js';
 import { audio } from './audio.js';
 import { input, isTouch } from './input.js';
+import { pad, btn, padKind } from './gamepad.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -94,7 +95,7 @@ export class UI {
     this.actionKey = key; this.action = a;
     if (!a) { el.hidden = true; return; }
     el.hidden = false; el.classList.toggle('disabled', !!a.disabled);
-    el.innerHTML = esc(a.label) + (isTouch() ? '' : '<kbd>E</kbd>');
+    el.innerHTML = esc(a.label) + (pad.active ? btn('bottom') : isTouch() ? '' : '<kbd>E</kbd>');
     el.classList.toggle('float', this.mode === 'tank' || this.mode === 'room');
     el.dataset.id = a.id;
   }
@@ -117,9 +118,24 @@ export class UI {
   flare(frac) { const r = $('#flareRing'); r.style.opacity = frac > 0 ? 1 : 0; r.style.setProperty('--f', frac); }
 
   // ---------- tips ----------
-  tip(text) {
-    const el = $('#tip'); el.textContent = text; el.hidden = false;
+  tip(html) { // a function, so it can change between keys and a controller while it shows
+    const el = $('#tip'); this.tipHtml = html; el.innerHTML = html(); el.hidden = false;
     clearTimeout(this.tipT); this.tipT = setTimeout(() => { el.hidden = true; }, 5000);
+  }
+  // the player swapped between keys and a controller (or controllers): every prompt on screen changes with them
+  padChanged() {
+    const a = this.action; this.actionKey = null; this.setAction(a);
+    $('#btnFlare').dataset.k = '';
+    if (this.tipHtml && !$('#tip').hidden) $('#tip').innerHTML = this.tipHtml();
+    const help = !this.screen.hidden && this.screen.querySelector('.helptext'); if (help) help.innerHTML = this.helpHtml();
+    this.titleNote();
+  }
+  padNote() { return `Typing needs a keyboard. ${btn('right')} closes this.`; }
+  titleNote() {
+    const el = $('.pad-any'); if (!el) return;
+    const sound = pad.active && !audio.ctx;
+    el.textContent = sound ? 'Press any key or click for sound' : 'Controller? Press any button';
+    el.hidden = !sound && (pad.seen || !matchMedia('(hover: hover)').matches);
   }
   hideTip() { $('#tip').hidden = true; }
 
@@ -203,7 +219,7 @@ export class UI {
       if (fb.dataset.k !== k) {
         fb.dataset.k = k;
         const what = free > 0 ? 'free' : `${cost} bites`;
-        $('#flareCost').textContent = on ? `${secs}s` : (isTouch() ? what : `Space · ${what}`);
+        $('#flareCost').innerHTML = on ? `${secs}s` : pad.active ? btn('bottom') + ' ' + what : (isTouch() ? what : `Space · ${what}`);
         $('#flarePips').innerHTML = [...Array(free)].map(() => '<i></i>').join('');
         fb.classList.toggle('off', !can && !on); fb.classList.toggle('on', on); fb.classList.toggle('free', free > 0 && !on);
       }
@@ -301,8 +317,8 @@ export class UI {
     const pb = $('#btnParty'); const showP = progress.s.collected.length >= 5; if (pb.hidden === showP) pb.hidden = !showP;
     pb.classList.toggle('dim', !tank.canParty());
     const marks = [
-      { id: 'leaf', s: tank.leafScreen(), html: `<span class="ic k-lady">${ICON.bubble}</span><span class="tx">Nest spot</span>`, cls: 'gold', tap: () => tank.goLeaf() },
-      { id: 'tube', s: tank.tubeScreen(), html: `<span class="ic k-maze">${ICON.up}</span><span class="tx">To the pipes</span>`, cls: 'tube', tap: () => tank.goTube() },
+      { id: 'leaf', s: tank.leafScreen(), html: `<span class="ic k-lady">${ICON.bubble}</span><span class="tx">Nest spot</span>${pad.active ? btn('left') : ''}`, cls: 'gold', tap: () => tank.goLeaf() },
+      { id: 'tube', s: tank.tubeScreen(), html: `<span class="ic k-maze">${ICON.up}</span><span class="tx">To the pipes</span>${pad.active ? btn('top') : ''}`, cls: 'tube', tap: () => tank.goTube() },
     ];
     for (const m of marks) {
       let el = this.labelEls[m.id], pip = this.labelEls[m.id + 'Pip'];
@@ -311,6 +327,7 @@ export class UI {
         pip = h('div', 'pip ' + m.cls + (m.tap ? ' tappable' : ''), ICON.up); this.pips.appendChild(pip); this.labelEls[m.id + 'Pip'] = pip;
         if (m.tap) for (const e of [el, pip]) e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); m.tap(); });
       }
+      if (el.dataset.pad !== padKind()) { el.dataset.pad = padKind(); el.innerHTML = m.html; }
       const l = m.s;
       el.hidden = !l || !l.on; pip.hidden = !l || l.on;
       if (l && l.on) el.style.transform = `translate(${Math.max(80, Math.min(W - 80, l.x))}px, ${Math.max(90, Math.min(H - 60, l.y - 30))}px) translate(-50%, -50%)`;
@@ -368,7 +385,9 @@ export class UI {
         </div>
       </div>
       <a class="corner-link left" href="https://synapticnoise.com/">synapticnoise.com</a>
-      <a class="corner-link right" href="https://github.com/zeveck/bubble-nest" target="_blank" rel="noopener" title="Bubble Nest on GitHub: how it was made" aria-label="Bubble Nest on GitHub: how it was made">GitHub</a>`, 'clear');
+      <a class="corner-link right" href="https://github.com/zeveck/bubble-nest" target="_blank" rel="noopener" title="Bubble Nest on GitHub: how it was made" aria-label="Bubble Nest on GitHub: how it was made">GitHub</a>
+      <p class="pad-any"></p>`, 'clear');
+    this.titleNote();
     s.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { audio.unlock(); audio.sfx('ui-click'); this.ctx.titleAction(b.dataset.a); });
     // the corner links open their page only; keep their taps away from the game
     s.querySelectorAll('.corner-link').forEach(a => ['pointerdown', 'click', 'touchstart'].forEach(t => a.addEventListener(t, e => e.stopPropagation())));
@@ -393,15 +412,17 @@ export class UI {
     s.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { audio.sfx(b.dataset.a === 'resume' ? 'ui-back' : 'ui-click'); this.ctx.pauseAction(b.dataset.a); });
   }
 
-  help(back) {
-    const t = isTouch();
-    const s = this.open(`<div class="panel wide"><h2>How to play</h2>
-      <div class="cols">
-        <section><h3>${ICON.fish} Tanks</h3><p>${t ? 'Tap where you want to swim, or hold and steer. Drag to look around.' : 'Click where you want to swim, or hold and steer. WASD, Space and Shift work too. Right-drag to look around.'} Eat the bites on top, then swim up into the tube. With 5 bettas, throw a Tank Party!</p></section>
-        <section><h3>${ICON.arrows} Pipes</h3><p>${t ? 'Swipe to turn.' : 'Arrow keys or WASD to turn.'} Munch every bite for a star, without a bump for two. Enemies block the pipes: bump one and you flinch back and lose bites. Brine shrimp save up to two free flares. ${t ? 'Tap Flare' : 'Press Space'} whenever you choose: it uses a free flare, or spends bites. While you're flared you can eat them!</p></section>
+  helpHtml() {
+    const t = isTouch(), p = pad.active, act = btn('bottom');
+    return `<div class="cols">
+        <section><h3>${ICON.fish} Tanks</h3><p>${p ? `Swim with the left stick and look around with the right one. ${btn('r2')} rises and ${btn('l2')} dives.` : t ? 'Tap where you want to swim, or hold and steer. Drag to look around.' : 'Click where you want to swim, or hold and steer. WASD, Space and Shift work too. Right-drag to look around.'} Eat the bites on top, then swim up into the tube${p ? ` (or press ${btn('top')})` : ''}. With 5 bettas, throw a Tank Party!</p></section>
+        <section><h3>${ICON.arrows} Pipes</h3><p>${p ? 'Left stick or d-pad to turn.' : t ? 'Swipe to turn.' : 'Arrow keys or WASD to turn.'} Munch every bite for a star, without a bump for two. Enemies block the pipes: bump one and you flinch back and lose bites. Brine shrimp save up to two free flares. ${p ? `Press ${act}` : t ? 'Tap Flare' : 'Press Space'} whenever you choose: it uses a free flare, or spends bites. While you're flared you can eat them!</p></section>
         <section><h3>${ICON.heart} Nests and fry</h3><p>Swim to the floating leaf to build a bubble nest. Every tank's female lays eggs, which hatch and grow as you eat bites anywhere. Become each grown fry, and find the lost bettas hiding in the pipes, to collect all ${FISH.length}.</p></section>
         <section><h3>${ICON.star} Frenzy and worlds</h3><p>Nest with every lady in a world and fry there grow twice as fast. Find the bubble machine at the end of a world to reach the next one.</p></section>
-      </div>${!t && this.ctx.showReport ? '<p class="keys">Action: E or Enter · Map: Tab · Pause: Esc or P · Mute: M · Report a bug: Ctrl+Shift+F</p>' : ''}<div class="row"><button class="btn primary" data-a="back">Back</button></div></div>`);
+      </div>${p ? `<p class="keys">Action: ${act} · Nest spot: ${btn('left')} · Map: ${btn('create')} · Pause: ${btn('options')} · Menus: ${act} picks, ${btn('right')} goes back${pad.standard ? '' : '<br>Controllers work best in Chrome or Edge.'}</p>` : !t && this.ctx.showReport ? '<p class="keys">Action: E or Enter · Map: Tab · Pause: Esc or P · Mute: M · Report a bug: Ctrl+Shift+F</p>' : ''}`;
+  }
+  help(back) {
+    const s = this.open(`<div class="panel wide"><h2>How to play</h2><div class="helptext">${this.helpHtml()}</div><div class="row"><button class="btn primary" data-a="back">Back</button></div></div>`);
     s.querySelector('[data-a=back]').onclick = () => { audio.sfx('ui-back'); back(); };
   }
 
@@ -416,6 +437,7 @@ export class UI {
       <label class="set chk"><span>Reduce motion</span><input type="checkbox" ${st.reduceMotion ? 'checked' : ''} data-k="reduceMotion"></label>
       <label class="set chk"><span>Minimap in pipes</span><input type="checkbox" ${st.minimap ? 'checked' : ''} data-k="minimap"></label>
       <label class="set chk"><span>Your school follows you</span><input type="checkbox" ${st.school !== false ? 'checked' : ''} data-k="school"></label>
+      ${pad.seen ? `<label class="set chk"><span>Controller vibration</span><input type="checkbox" ${st.vibrate !== false ? 'checked' : ''} data-k="vibrate"></label>` : ''}
       <div class="row">${this.ctx.showReport ? '<button class="btn" data-a="report">Report a bug</button>' : ''}<button class="btn danger" data-a="reset">Reset save</button><button class="btn primary" data-a="back">Back</button></div></div>`);
     s.querySelectorAll('input').forEach(inp => inp.oninput = () => {
       const k = inp.dataset.k; st[k] = inp.type === 'checkbox' ? inp.checked : +inp.value;

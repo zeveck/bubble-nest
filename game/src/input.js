@@ -18,6 +18,7 @@ export const input = {
   pointer: { x: 0, y: 0, down: false, right: false },
   look: { dx: 0, dy: 0, active: false, lastAt: -10 },
   stick: { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 },
+  pad: { x: 0, y: 0, rise: 0, dir: null },   // a controller's left stick (or d-pad) and triggers, set by padplay.js
   touchLook: { id: null, x: 0, y: 0 },
   swipe: { id: null, x: 0, y: 0 },
   rise: false, dive: false,
@@ -143,8 +144,9 @@ export const input = {
   takeLook() { const l = { dx: this.look.dx, dy: this.look.dy }; this.look.dx = 0; this.look.dy = 0; return l; },
   heldDir() {
     for (const [code, d] of Object.entries(DIR_KEYS)) if (this.keys.has(code)) return d;
-    return this.stickDir || null;
+    return this.stickDir || this.pad.dir;
   },
+  padSwims() { return !!(this.pad.x || this.pad.y || this.pad.rise); },
   takeDir() { const d = this.dirQueue; this.dirQueue = null; return d; },
   clear() {
     this.keys.clear(); this.pressed.clear(); this.dirQueue = null;

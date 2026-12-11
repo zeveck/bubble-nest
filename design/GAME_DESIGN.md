@@ -97,6 +97,27 @@ the manifest asks for landscape. `contextmenu` is prevented on the canvas.
 | Stop | None: the fish keeps swimming until it hits a wall | n/a |
 | Map / Pause / Mute | Tab / Esc or P / M | Buttons top-right |
 
+### Controllers (`--gamepad`)
+
+Buttons by position: bottom ✕ / A, right ○ / B, left □ / X, top △ / Y.
+
+| Action | In a tank, or floating | In the pipes | In menus |
+|---|---|---|---|
+| Left stick or d-pad | Swim, camera-relative: the push sets the speed and how quickly he turns (floating: turn and push) | Turn (dominant axis) | Move between buttons; left and right move a slider |
+| Right stick | Look around (the camera eases back behind after 1.5 s); swimming follows where it looks | Nothing | Scroll |
+| R2 / L2 (analog) | Rise / dive | Nothing | Nothing |
+| Bottom | The action button by the fish | Flare | Pick |
+| Right | Nothing | Nothing | Back |
+| Left | Swim to the nest spot, when its sign shows | Nothing | Nothing |
+| Top | To the pipes (tanks) | Nothing | Nothing |
+| Create / View (8) | Map | Map | Close the map or menu |
+| Options / Menu (9) | Pause | Pause | Close; on the title, Play or Continue |
+
+- Dead zone 0.25; a soft curve past it. A gentle push turns gently (the turn and the camera's swing both scale with the push), and swimming at the camera doesn't swing it round.
+- A stick still held from the last place doesn't steer in a maze until it's let go or moved another way, so no one turns straight back out.
+- Unplugged in play: it pauses and says "Controller disconnected". Small rumbles on bumps and flares ("Controller vibration" in Settings, shown once a controller has been used).
+- Sound needs a key or click first (a browser rule): the title says so.
+
 **Report a bug:** Ctrl+Shift+F anywhere (both modes, and on the title screen),
 or "Report a bug" in the pause menu and Settings. F alone stays the tank's dive
 key and the pipes' flare key; only Ctrl+Shift+F opens the form.

@@ -7,6 +7,7 @@ import { modelMesh, texture } from '../assets.js';
 import { FX } from '../fx.js';
 import { WORLD_STYLE, rimMaterial, bubbleMaterial } from '../world3d.js';
 import { input, isTouch } from '../input.js';
+import { pad as controller } from '../gamepad.js';
 import { audio } from '../audio.js';
 import { progress } from '../progress.js';
 
@@ -219,6 +220,16 @@ export class RoomMode {
         if (touch) pitchT = -(this.camPitch - 0.25) * 1.0;
       }
     }
+    // controller: the stick turns and pushes, and looking up or down aims
+    const pad = input.pad;
+    if (pad.x || pad.y) {
+      this.waypoint = null;
+      yawRate = -2 * pad.x * sens;
+      fwd = pad.y > 0 ? pad.y : 0.6 * pad.y;
+      fwd += 0.35 * Math.abs(pad.x) * (1 - Math.min(1, Math.abs(pad.y)));
+      pitchT = -(this.camPitch - 0.25);
+    }
+    if (pad.rise) { rise = pad.rise; this.waypoint = null; }
     return { fwd, yawRate, rise, pitchT };
   }
 
@@ -305,7 +316,7 @@ export class RoomMode {
     if (look.dx || look.dy) { this.camYawOff -= look.dx * sens; this.camPitch = THREE.MathUtils.clamp(this.camPitch + look.dy * sens, -0.5, 1.0); }
     if (!input.look.active && input.touchLook.id === null && (performance.now() - input.look.lastAt) / 1000 > 1.5) {
       this.camYawOff += (0 - this.camYawOff) * Math.min(1, dt * 1.5);
-      if (!isTouch()) this.camPitch += (0.25 - this.camPitch) * Math.min(1, dt);
+      if (!isTouch() || controller.active) this.camPitch += (0.25 - this.camPitch) * Math.min(1, dt);
     }
     let want;
     if (this.victory) { const a = this.t * 0.25; want = new THREE.Vector3(GT.x + Math.sin(a) * 2.2, GT.y + 1.0, GT.z + Math.cos(a) * 2.2); }

@@ -387,6 +387,17 @@ export class TankMode {
         speed = mag; this.waypoint = null;
       }
     }
+    // controller: camera-relative too, and a gentle push turns gently
+    let turn = 1, chase = 1;
+    const pad = input.pad, push = Math.min(1, Math.hypot(pad.x, pad.y));
+    if (push > 0) {
+      want = camF.clone().multiplyScalar(pad.y).addScaledVector(camR, pad.x);
+      want.y = pad.y > 0 ? -Math.sin(this.camPitch - 0.3) * 0.8 * pad.y : 0;
+      speed = push; this.waypoint = null;
+      turn = 0.2 + 0.8 * push;
+      chase = turn * (1 + Math.min(0, pad.y / push)); // swimming at the camera, it waits instead of swinging round
+    }
+    if (pad.rise) { rise = pad.rise; this.waypoint = null; }
     // point and swim: hold = follow the pointer, tap = waypoint
     const hold = input.holding();
     if (hold && !want) {
@@ -413,7 +424,7 @@ export class TankMode {
     }
     if (rise && !want) { want = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(0.01); speed = 0; }
     if (want || rise) this.lastMoveInput = this.t;
-    return { want, speed, rise };
+    return { want, speed, rise, turn, chase };
   }
 
   tubeLocked() { return this.firstVisit && this.bitesLeft > 0 && this.t < 15; }
@@ -426,18 +437,19 @@ export class TankMode {
     if (this.partyCool > 0) this.partyCool -= dt;
     if (this.demo) c = this.demoControls(dt);
     else if (this.partyT > 0) { this.partyT -= dt; const a = this.t * 1.3; c = { want: new THREE.Vector3(Math.cos(a) * 2.8, 0.6 + Math.sin(a * 2) * 0.6, 0.6 + Math.sin(a) * 1.5).sub(this.p), speed: 0.9, rise: 0 }; if (this.partyT <= 0) this.endParty(); }
-    else if (this.arriving) { c = { want: this.arriving.clone().sub(this.p), speed: 0.8, rise: 0 }; if (this.p.distanceTo(this.arriving) < 0.5 || input.holding() || input.tapAt || input.stick.active || input.held('KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight')) this.arriving = null; }
+    else if (this.arriving) { c = { want: this.arriving.clone().sub(this.p), speed: 0.8, rise: 0 }; if (this.p.distanceTo(this.arriving) < 0.5 || input.holding() || input.tapAt || input.stick.active || input.padSwims() || input.held('KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight')) this.arriving = null; }
     else if (this.auto) {
-      if (input.held('KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight') || input.stick.active || input.holding() || input.tapAt) { this.auto = null; c = this.controls(dt); }
+      if (input.held('KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight') || input.stick.active || input.padSwims() || input.holding() || input.tapAt) { this.auto = null; c = this.controls(dt); }
       else c = { want: this.auto.clone().sub(this.p), speed: 1, rise: 0 };
     } else c = this.controls(dt);
     // steering: turn toward the wanted direction
     let yawRate = 0;
+    const turn = c.turn ?? 1; this.chase = c.chase ?? 1;
     if (c.want && c.want.lengthSq() > 1e-6) {
       const wy = Math.atan2(c.want.x, c.want.z);
       let d = wy - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const maxTurn = 4.5 * dt;
-      const step = THREE.MathUtils.clamp(d * Math.min(1, dt * 9), -maxTurn, maxTurn);
+      const maxTurn = 4.5 * turn * dt;
+      const step = THREE.MathUtils.clamp(d * Math.min(1, dt * 9 * turn), -maxTurn, maxTurn);
       this.yaw += step; yawRate = step / dt;
       const wp = Math.atan2(c.want.y, Math.hypot(c.want.x, c.want.z));
       this.pitch += (THREE.MathUtils.clamp(wp, -1.2, 1.2) - this.pitch) * Math.min(1, dt * 5);
@@ -613,7 +625,7 @@ export class TankMode {
     const steering = (performance.now() - (this.steerHoldAt || 0)) / 1000 < 1.5;
     if (!looking && !this.keyTurn && !steering && this.v.length() > 0.6) {
       let d = this.yaw - this.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.camYaw += d * Math.min(1, dt * 1.8);
+      this.camYaw += d * Math.min(1, dt * 1.8 * (this.chase ?? 1));
     }
     if (!looking) this.camPitch += (0.3 - this.camPitch) * Math.min(1, dt * 1.2);
     let cp = this.camPitch;

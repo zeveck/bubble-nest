@@ -25,7 +25,7 @@ function fresh() {
     trails: ['default'], fishTrail: {}, worlds: ['cw'],
     docks: ['dock-cw'], roomFound: false, stars: {},
     feederFull: {}, startBites: true, seen: { tips: [], worlds: ['cw'], visited: [] },
-    settings: { music: 0.6, sfx: 0.8, muted: false, sens: 1, invert: false, reduceMotion: false, minimap: true, school: true },
+    settings: { music: 0.6, sfx: 0.8, muted: false, sens: 1, invert: false, reduceMotion: false, minimap: true, school: true, vibrate: true },
     won: false, hits: 0, playTime: 0, flares: 0,
   };
 }
