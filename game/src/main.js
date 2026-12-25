@@ -403,7 +403,7 @@ addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); progress.save(true); audio.suspend(true); } else audio.suspend(false); });
 const portraitQ = matchMedia('(orientation: portrait) and (pointer: coarse)');
-const checkPortrait = () => { if (portraitQ.matches) pauseGame(); };
+const checkPortrait = () => { if (portraitQ.matches && !/Windows NT/.test(navigator.userAgent)) pauseGame(); };
 portraitQ.addEventListener?.('change', checkPortrait);
 addEventListener('blur', () => { if (modeName !== 'title' && modeName !== 'boot') pauseGame(); });
 

@@ -135,7 +135,7 @@ export class UI {
     const el = $('.pad-any'); if (!el) return;
     const sound = pad.active && !audio.ctx;
     el.textContent = sound ? 'Press any key or click for sound' : 'Controller? Press any button';
-    el.hidden = !sound && (pad.seen || !matchMedia('(hover: hover)').matches);
+    el.hidden = !sound && (pad.seen || !(matchMedia('(hover: hover)').matches || /Windows NT/.test(navigator.userAgent)));
   }
   hideTip() { $('#tip').hidden = true; }
 

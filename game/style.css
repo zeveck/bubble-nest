@@ -163,7 +163,7 @@ svg { width: 100%; height: 100%; display: block; }
 /* rotate overlay */
 .rotate { display: none; position: fixed; inset: 0; z-index: 50; background: #12586a; color: #fff; align-items: center; justify-content: center; text-align: center; font-size: 22px; }
 .rotate svg { width: 72px; height: 72px; margin: 0 auto 10px; }
-@media (orientation: portrait) and (pointer: coarse) { .rotate { display: flex; } }
+@media (orientation: portrait) and (pointer: coarse) { html:not(.pc) .rotate { display: flex; } }
 
 /* phones (short screens) */
 @media (max-height: 500px) {

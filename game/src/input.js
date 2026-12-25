@@ -1,5 +1,6 @@
 // Turns keyboard, mouse and touch into game actions.
-export const isTouch = () => matchMedia('(pointer: coarse)').matches || input.touchSeen;
+// Windows is a computer, whatever its browser says about touch (Chrome there can claim a touchscreen that isn't there, and no mouse); a real touch still counts
+export const isTouch = () => (!/Windows NT/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches) || input.touchSeen;
 
 const DIR_KEYS = {
   ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R',
