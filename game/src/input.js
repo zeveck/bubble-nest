@@ -6,10 +6,9 @@ const DIR_KEYS = {
   ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R',
 };
 const PREVENT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab']);
-// "Report a bug" is open (focus is in it) or the event came from it: the player is typing, so the game ignores it
+// "Report a bug" is open or the event came from it: the player is typing, so the game ignores it
 export const reportOpen = (e) => {
-  const fb = document.getElementById('report');
-  return !!fb && (document.activeElement === fb || !!e?.composedPath?.().includes(fb));
+  return !!window.gameReport?.isOpen() || !!e?.composedPath?.().some((n) => n.id === 'report');
 };
 
 export const input = {

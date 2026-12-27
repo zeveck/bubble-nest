@@ -47,7 +47,7 @@ Every adventure starts in a tank. Click or tap where you want to swim, eat the b
   | **Options** | Pause | Pause |
 
   In menus, ✕ picks and ○ goes back. On other controllers, use the buttons in the same places.
-- **Found a bug?** Pause and pick "Report a bug", or press Ctrl+Shift+F (you'll need a GitHub account).
+- **Found a bug?** Pause and pick "Report a bug", press Ctrl+Shift+F, or hold Create on a controller for a second.
 - **On a phone** (sideways): tap to swim, drag to look, the stick on the left and the arrow buttons work too, and you swipe to turn in the pipes. You can install it from your browser's menu to play full screen, even offline.
 
 Enemies only knock bites out of you, so you can never lose. Progress saves automatically in your browser.

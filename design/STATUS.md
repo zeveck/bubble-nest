@@ -122,3 +122,5 @@
 - [x] Prompts, tips and How to play follow whatever was used last; vibration, with a setting
 - [x] Play-test with a pretend controller; keyboard, mouse and touch unchanged (compared with the last version)
 - [x] Published 2026-12-11
+
+- [x] Change (2026-12-27): "Report a bug" files reports itself through the shared report server, with a picture and no GitHub account; the plumbing moved to gamegen's report.js. Holding Create for a second opens it, so the Map now opens as Create is let go. The controller followed is the one in use.

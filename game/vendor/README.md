@@ -2,4 +2,4 @@ three.js 0.186.1 (MIT, see LICENSE), from cdn.jsdelivr.net/npm/three@0.186.1.
 three.module.js and three.core.js are jsDelivr's minified copies of build/three.module.js and build/three.core.js.
 addons/ holds examples/jsm files, unchanged.
 
-gh-feedback.js is gh-feedback (MIT), from github.com/zeveck/gh-feedback, bundled with gamegen, unchanged: the "Report a bug" form.
+gh-feedback.js is gh-feedback (MIT), from github.com/zeveck/gh-feedback, bundled with gamegen, unchanged: the "Report a bug" form. report.js is gamegen's own, unchanged: it connects the form to the game.

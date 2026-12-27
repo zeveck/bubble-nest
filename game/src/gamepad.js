@@ -38,9 +38,18 @@ export const pad = {
       : /057e|pro controller|joy-con/i.test(id) ? 'nintendo'
       : /054c|dualsense|dualshock|playstation|wireless controller/i.test(id) ? 'ps' : 'xbox';
   },
+  // The one in use: the last with a button down or a stick moved. Some computers list a controller
+  // twice, the first a copy that never changes.
+  index: null, axes: {},
   read() {
-    try { for (const p of navigator.getGamepads?.() || []) if (p && p.connected) return p; } catch { /* not allowed here */ }
-    return null;
+    let pads = [];
+    try { pads = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected); } catch { /* not allowed here */ }
+    // a stick counts when it moves, not where it rests (one can rest off-center)
+    const used = pads.find((p) => p.buttons.some((b) => b.pressed)
+      || p.axes.some((a, i) => Math.abs(a - (this.axes[p.index]?.[i] ?? a)) > 0.5));
+    for (const p of pads) if (!this.axes[p.index] || p === used) this.axes[p.index] = [...p.axes];
+    if (used) this.index = used.index;
+    return pads.find((p) => p.index === this.index) || pads[0] || null;
   },
   // Once an update. What's new: pressed buttons, the direction to move a menu's focus, whether it
   // was used at all, and whether the controller has just gone.

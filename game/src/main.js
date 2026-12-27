@@ -112,18 +112,18 @@ const ctx = {
   becomeFish(fid, tankId) { doBecome(fid, tankId); },
   becomeFrom(tankId) { // from the Map
     const fid = NODES[tankId].son;
-    const goThere = () => { ui.close(); paused = false; go('tank', { tankId, from: 'travel' }, () => doBecome(fid, tankId)); };
+    const goThere = () => { ui.close(); unpause(); go('tank', { tankId, from: 'travel' }, () => doBecome(fid, tankId)); };
     if (modeName === 'pipe') ui.confirm(`Leave ${MAZES[mode.id].name}? Your bites are kept.`, goThere, () => openMap(), 'Leave', 'Stay');
     else goThere();
   },
   fastTravel(tankId) {
-    const goThere = () => { ui.close(); paused = false; audio.sfx('travel'); go('tank', { tankId, from: 'travel' }); };
+    const goThere = () => { ui.close(); unpause(); audio.sfx('travel'); go('tank', { tankId, from: 'travel' }); };
     if (modeName === 'pipe') ui.confirm(`Leave ${MAZES[mode.id].name}? Your bites are kept.`, goThere, () => openMap(), 'Leave', 'Stay');
     else goThere();
   },
   switchFish(fid) {
     const home = progress.s.fishHome[fid] || 'cw-home';
-    const goThere = () => { ui.close(); paused = false; progress.become(fid, modeName === 'tank' ? mode.id : null); go('tank', { tankId: home, from: 'travel' }); };
+    const goThere = () => { ui.close(); unpause(); progress.become(fid, modeName === 'tank' ? mode.id : null); go('tank', { tankId: home, from: 'travel' }); };
     if (modeName === 'pipe') ui.confirm(`Leave ${MAZES[mode.id].name}? Your bites are kept.`, goThere, () => ui.collection(resumeBack, { inGame: true }), 'Leave', 'Stay');
     else goThere();
   },
@@ -135,59 +135,32 @@ const ctx = {
   titleAction(a) { titleAction(a); },
   applySettings() { applySettings(); },
   resetSave() { progress.resetAll(); progress.save(true); location.reload(); },
-  showReport: false,
-  report() { openReport(); },
+  get showReport() { return !!window.gameReport?.shown(); },
+  report() { report?.open(); },
 };
 const ui = new UI(ctx);
 ctx.ui = ui;
 const modes = { tank: new TankMode(ctx), pipe: new PipeMode(ctx), room: new RoomMode(ctx) };
 
-// ---------- "Report a bug" (gh-feedback) ----------
-const fb = document.getElementById('report');
-const FEEDBACK_KEY = 'bubble-nest-feedback';
-if (Q.has('feedback')) {
-  try {
-    if (Q.get('feedback') === 'off') localStorage.removeItem(FEEDBACK_KEY);
-    else localStorage.setItem(FEEDBACK_KEY, '1');
-  } catch { }
-}
-const FEEDBACK = 'on';                            // 'on' or 'hidden' (design/STATUS.md)
-ctx.showReport = !!fb?.getAttribute('repo') &&
-  (FEEDBACK === 'on' || (!window.desktop && (() => { try { return localStorage.getItem(FEEDBACK_KEY) === '1'; } catch { return false; } })()));
-// the picture sent with a report: the last game frame, taken as the game pauses (WebGL: right after rendering)
-let pauseShot = null;
-const grab = () => { try { render(); } catch { } return new Promise((r) => canvas.toBlob(r, 'image/png')); };
-function snapshot() { pauseShot = grab(); }
-const reportErrors = [];
-const keepError = (m) => { reportErrors.push(String(m).replace(/\s+/g, ' ').slice(0, 200)); reportErrors.splice(0, reportErrors.length - 5); };
-addEventListener('error', (e) => keepError(e.message));
-addEventListener('unhandledrejection', (e) => keepError(e.reason?.message ?? e.reason));
-const flat = (v) => String(v).replace(/\s+/g, ' ');
-function openReport() { fb?.open(); }
-if (fb) {
-  fb.getScreenshot = () => (paused && pauseShot) || grab();
-  fb.getContext = () => ({
-    game: 'Bubble Nest',
-    address: location.origin + location.pathname,
-    updated: document.lastModified,
-    build: window.desktop ? `desktop app (${window.desktop.platform})` : 'web',
-    browser: navigator.userAgent,
-    screen: `${innerWidth}x${innerHeight} @${devicePixelRatio}x`,
-    input: pad.active ? `controller: ${flat(pad.id)}` : isTouch() ? 'touch' : 'mouse and keyboard',
-    state: flat(JSON.stringify({
-      screen: ui.isOpen ? (ui.screen.querySelector('h2')?.textContent || 'menu') : modeName,
-      mode: modeName, at: modeName === 'title' ? progress.s.at : ctx.where(), fish: progress.s.fish, bites: progress.s.bites,
-      collected: progress.s.collected.length, worlds: progress.s.worlds, flares: progress.s.flares, paused,
-    })),
-    errors: reportErrors.join(' | ') || 'none',
-  });
-  if (window.desktop) fb.openLink = (url) => { window.open(url, '_blank'); return true; };
-}
-// Ctrl+Shift+F (set up in index.html) pauses the game first, the usual way
-window.reportShortcut = () => pauseGame();
+// ---------- "Report a bug" (gh-feedback; the plumbing is vendor/report.js) ----------
+const report = window.gameReport;
+report?.setup({
+  game: 'Bubble Nest', key: 'bubble-nest', visibility: 'on',   // 'on' or 'hidden' (design/STATUS.md)
+  state: () => ({
+    screen: ui.isOpen ? (ui.screen.querySelector('h2')?.textContent || 'menu') : modeName,
+    mode: modeName, at: modeName === 'title' ? progress.s.at : ctx.where(), fish: progress.s.fish, bites: progress.s.bites,
+    collected: progress.s.collected.length, worlds: progress.s.worlds, flares: progress.s.flares, paused,
+    input: pad.active ? `controller: ${pad.id}` : isTouch() ? 'touch' : 'mouse and keyboard',
+  }),
+  pause: () => pauseGame(),
+  // the last game frame, taken as the game pauses (WebGL: right after rendering)
+  grab: () => { try { render(); } catch { } return new Promise((r) => canvas.toBlob(r, 'image/png')); },
+  releaseAll: () => input.clear(),
+});
+const snapshot = () => report?.snapshot();
 
 // ---------- controller ----------
-const padplay = makePadplay({ ui, ctx, fb, mode: () => mode, modeName: () => modeName, busy: () => busy, paused: () => paused, pause: pauseGame, resume: resumeBack });
+const padplay = makePadplay({ ui, ctx, mode: () => mode, modeName: () => modeName, busy: () => busy, paused: () => paused, pause: pauseGame, resume: resumeBack });
 
 function applySettings() {
   const st = progress.s.settings;
@@ -266,7 +239,7 @@ function doBecome(fid, tankId) {
     if (!paused) snapshot();
     paused = true;
     ui.setAction(null);
-    ui.card({ title: `You are ${FISH_BY_ID[fid].name}!`, sub: `${FISH_BY_ID[fid].line} ${progress.s.collected.length} / ${FISH.length} bettas collected.`, fish: fid, onDone: () => { ui.close(); paused = false; if (progress.s.won && !progress.s.seen.victory) startVictory(); } });
+    ui.card({ title: `You are ${FISH_BY_ID[fid].name}!`, sub: `${FISH_BY_ID[fid].line} ${progress.s.collected.length} / ${FISH.length} bettas collected.`, fish: fid, onDone: () => { ui.close(); unpause(); if (progress.s.won && !progress.s.seen.victory) startVictory(); } });
   }
   refreshStatus();
 }
@@ -282,7 +255,7 @@ function startVictory() {
   const back = progress.s.at;
   go('room', { victory: true }, () => {
     audio.sting('music-victory');
-    setTimeout(() => { paused = false; ui.victory(() => { ui.close(); go('tank', { tankId: NODES[back] ? back : 'cw-home', from: 'travel' }); }); }, 5000);
+    setTimeout(() => { unpause(); ui.victory(() => { ui.close(); go('tank', { tankId: NODES[back] ? back : 'cw-home', from: 'travel' }); }); }, 5000);
   });
 }
 
@@ -318,7 +291,8 @@ function showTip(key) {
 // ---------- menus ----------
 function toggleMute() { progress.s.settings.muted = !progress.s.settings.muted; applySettings(); progress.save(true); ui.toast(progress.s.settings.muted ? 'Sound off' : 'Sound on', progress.s.settings.muted ? 'mute' : 'sound'); }
 ctx.toggleMute = toggleMute;
-function resumeBack() { ui.close(); paused = false; pauseShot = null; audio.duck(false); input.clear(); if (modeName === 'pipe') mode.flareArmed = false; }
+function unpause() { paused = false; report?.resumed(); }
+function resumeBack() { ui.close(); unpause(); audio.duck(false); input.clear(); if (modeName === 'pipe') mode.flareArmed = false; }
 function pauseGame() { if (paused || modeName === 'boot' || modeName === 'title') return; snapshot(); paused = true; input.clear(); audio.duck(true); ui.pause(); }
 function openMap() { if (!paused) snapshot(); paused = true; input.clear(); audio.duck(true); ui.map(resumeBack); }
 function pauseAction(a) {
@@ -327,7 +301,7 @@ function pauseAction(a) {
   if (a === 'collection') return ui.collection(() => ui.pause(), { inGame: true });
   if (a === 'help') return ui.help(() => ui.pause());
   if (a === 'settings') return ui.settings(() => ui.pause());
-  if (a === 'report') return openReport();
+  if (a === 'report') return report?.open();
   if (a === 'title') { progress.save(true); location.href = location.pathname + location.search; }
 }
 function titleAction(a) {
@@ -447,7 +421,7 @@ window.__game = {
   levels: () => Object.keys(MAZES),
   graph: () => NODES,
   teleport(nodeId, exit = 1) {
-    ui.close(); paused = false; busy = false;
+    ui.close(); unpause(); busy = false;
     if (nodeId === 'room') { switchMode('room', { from: 'machine' }); return this.state(); }
     const n = NODES[nodeId];
     if (n.type === 'maze') switchMode('pipe', { mazeId: nodeId, exit });

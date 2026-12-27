@@ -1,18 +1,19 @@
 // What a controller does: swimming, the action button, and every menu.
 import { pad, padKind } from './gamepad.js';
-import { input } from './input.js';
+import { input, reportOpen } from './input.js';
 import { audio } from './audio.js';
 import { progress } from './progress.js';
 
 const LOOK_YAW = 2.6, LOOK_PITCH = 1.5;          // radians a second, right stick all the way
 const PX = 0.005;                                // the game turns look pixels into radians (its sensitivity comes on top)
 
-export function makePadplay(g) {                 // g: main.js's side of things (ui, ctx, fb, and what's going on)
-  const { ui, ctx, fb } = g;
+export function makePadplay(g) {                 // g: main.js's side of things (ui, ctx, and what's going on)
+  const { ui, ctx } = g;
   let wasMode = null, hold = false, holdDir = null;   // a stick held through a wipe doesn't steer the next place
   let el = null, rect = null, node = null, shownAt = 0, clock = 0, navHold = false;
   let mem = {};                                  // which button each open menu was left on
   let lastKind = '', lastTitle = '';
+  let createDown = false;                        // Create went down, and hasn't opened "Report a bug"
 
   // ---------- keys or controller: whichever was used last ----------
   function use(on) {
@@ -26,9 +27,9 @@ export function makePadplay(g) {                 // g: main.js's side of things 
     lastKind = k;
     ui.padChanged();
   }
-  addEventListener('keydown', () => use(false), true);
-  addEventListener('pointerdown', () => use(false), true);
-  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) use(false); }, true);
+  addEventListener('keydown', (e) => { if (!reportOpen(e)) use(false); }, true);
+  addEventListener('pointerdown', (e) => { if (!reportOpen(e)) use(false); }, true);
+  addEventListener('pointermove', (e) => { if (!reportOpen(e) && e.pointerType === 'mouse' && (e.movementX || e.movementY)) use(false); }, true);
 
   // sound needs a key or a click first (a browser rule): until then, making it would only save up the noise
   audio.blocked = () => pad.active && !!navigator.userActivation && !navigator.userActivation.hasBeenActive;
@@ -133,24 +134,6 @@ export function makePadplay(g) {                 // g: main.js's side of things 
     }
   }
 
-  // ---------- "Report a bug" ----------
-  let noteEl = null;
-  function note(on) {
-    if (on && !noteEl) { noteEl = document.createElement('div'); noteEl.className = 'padnote'; document.body.appendChild(noteEl); }
-    if (noteEl) { noteEl.hidden = !on; if (on) noteEl.innerHTML = ui.padNote(); }
-  }
-  addEventListener('gh-feedback:close', () => note(false));
-  function report(now) {
-    note(true);
-    const list = [...(fb.shadowRoot?.querySelectorAll('.popup a[href], .popup button:not([disabled]), .popup input:not([disabled]), .popup textarea:not([disabled])') || [])].filter(e => e.getClientRects().length);
-    const cur = list.includes(fb.shadowRoot?.activeElement) ? fb.shadowRoot.activeElement : null;
-    if (now.nav) { const to = cur ? closest(list, cur, now.nav) : list[0]; to?.focus(); to?.scrollIntoView({ block: 'nearest' }); }
-    for (const b of now.pressed) {
-      if (b === 1) { fb.close(); node = null; return; }
-      if (b === 0 && cur && !cur.matches('input:not([type=checkbox]), textarea')) { cur.click(); return; }
-    }
-  }
-
   // ---------- swimming ----------
   function play(now, dt) {
     const mode = g.mode(), name = g.modeName(), p = input.pad;
@@ -184,6 +167,10 @@ export function makePadplay(g) {                 // g: main.js's side of things 
     const now = pad.poll(dt), p = input.pad;
     p.x = p.y = p.rise = 0; p.dir = null;
     if (now.lost && pad.active) { if (!g.paused() && !ui.isOpen) g.pause(); disconnected(true); }
+    // Create acts as it's let go: held for a second, it opens "Report a bug" instead (vendor/report.js)
+    if (now.pressed.includes(8)) { createDown = true; now.pressed = now.pressed.filter(b => b !== 8); }
+    if (now.lost || reportOpen()) createDown = false;
+    else if (createDown && !pad.held[8]) { createDown = false; now.pressed.push(8); }
     if (now.found) disconnected(false);
     if (now.used) use(true);
     prompts();                                   // another controller, with other button names
@@ -194,8 +181,10 @@ export function makePadplay(g) {                 // g: main.js's side of things 
     }
     if (!ui.isOpen) { mem = {}; if (el) paint(null); node = null; }
     if (!pad.active || !pad.connected) return;
-    if (fb?.isOpen) report(now);
-    else if (menuOpen()) menu(now, dt);
+    if (reportOpen()) {                          // the form reads the controller itself, but only one with the standard layout
+      navHold = true;
+      if (!pad.standard && now.pressed.includes(1)) window.gameReport.close();
+    } else if (menuOpen()) menu(now, dt);
     else if (g.mode()) { play(now, dt); return; }
     hold = true; holdDir = pad.dir;
   }
