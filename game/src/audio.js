@@ -15,7 +15,12 @@ export const audio = {
       if (this.blocked?.()) return;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      this.ctx = new AC();
+      const c = this.ctx = new AC();
+      // The computer's sound can fail for a moment. Clear it, or Chrome can stay stuck; the next press starts it again.
+      c.addEventListener('error', () => {
+        c.suspend().catch(() => {});
+        for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => c.resume().catch(() => {}), { once: true, capture: true });
+      });
       this.master = this.ctx.createGain();
       this.master.connect(this.ctx.destination);
       this.filter = this.ctx.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 20000;

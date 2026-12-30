@@ -175,7 +175,7 @@ export function makePadplay(g) {                 // g: main.js's side of things 
     if (now.used) use(true);
     prompts();                                   // another controller, with other button names
     if (pad.active) {
-      if (!audio.ctx && navigator.userActivation?.hasBeenActive) audio.unlock();
+      if (audio.ctx ? now.used && audio.ctx.state === 'suspended' : navigator.userActivation?.hasBeenActive) audio.unlock();   // the first time, and after the sound failed
       const t = pad.active + '|' + !!audio.ctx;
       if (t !== lastTitle) { lastTitle = t; ui.titleNote(); }
     }

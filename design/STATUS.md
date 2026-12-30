@@ -124,3 +124,4 @@
 - [x] Published 2026-12-11
 
 - [x] Change (2026-12-27): "Report a bug" files reports itself through the shared report server, with a picture and no GitHub account; the plumbing moved to gamegen's report.js. Holding Create for a second opens it, so the Map now opens as Create is let go. The controller followed is the one in use.
+- [x] Fix (2026-12-30): sound comes back after the computer's sound fails. The game used to stay silent until it was reloaded; now the next key press, click or controller press starts it again. Found while looking into gamegen #101; checked by making the sound really fail in Chrome (one failure, and failing again as it restarts), with the keyboard and with only a controller.
